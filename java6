@@ -1,0 +1,153 @@
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+enum FillStyle {
+    SOLID("Сплошная"),
+    HATCHED("Штриховка"),
+    OUTLINE("Только контур");
+
+    private final String displayName;
+
+    FillStyle(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public String drawingInstruction() {
+        return switch (this) {
+            case SOLID -> "Закрасить всю внутреннюю область";
+            case HATCHED -> "Заполнить внутреннюю область параллельными линиями";
+            case OUTLINE -> "Нарисовать только границу фигуры";
+        };
+    }
+}
+
+// Неизменяемые координаты. Порядок: сначала по x, затем по y.
+record Point(int x, int y) implements Comparable<Point> {
+    @Override
+    public int compareTo(Point other) {
+        int byX = Integer.compare(x, other.x);
+        return byX != 0 ? byX : Integer.compare(y, other.y);
+    }
+}
+
+abstract class Shape implements Comparable<Shape> {
+    private final Point position;
+    private final FillStyle fillStyle;
+
+    protected Shape(Point position, FillStyle fillStyle) {
+        this.position = position;
+        this.fillStyle = fillStyle;
+    }
+
+    public Point getPosition() {
+        return position;
+    }
+
+    public abstract double area();
+
+    public abstract String getName();
+
+    @Override
+    public int compareTo(Shape other) {
+        return Double.compare(area(), other.area());
+    }
+
+    public void printDrawingPlan() {
+        System.out.printf(Locale.US,
+                "%s: площадь %.2f; позиция (%d, %d); заливка: %s%n",
+                getName(), area(), position.x(), position.y(),
+                fillStyle.getDisplayName());
+        System.out.println("  " + fillStyle.drawingInstruction());
+    }
+}
+
+class Circle extends Shape {
+    private final double radius;
+
+    public Circle(double radius, Point position, FillStyle fillStyle) {
+        super(position, fillStyle);
+        this.radius = radius;
+    }
+
+    @Override
+    public double area() {
+        return Math.PI * radius * radius;
+    }
+
+    @Override
+    public String getName() {
+        return "Круг";
+    }
+}
+
+class Rectangle extends Shape {
+    private final double width;
+    private final double height;
+
+    public Rectangle(double width, double height,
+                     Point position, FillStyle fillStyle) {
+        super(position, fillStyle);
+        this.width = width;
+        this.height = height;
+    }
+
+    @Override
+    public double area() {
+        return width * height;
+    }
+
+    @Override
+    public String getName() {
+        return "Прямоугольник";
+    }
+}
+
+class Drawing {
+    private final List<Shape> shapes = new ArrayList<>();
+
+    public void add(Shape shape) {
+        shapes.add(shape);
+    }
+
+    public void printDrawingPlan() {
+        List<Shape> sortedShapes = new ArrayList<>(shapes);
+        Collections.sort(sortedShapes);
+
+        System.out.println("План рисования по возрастанию площади:");
+        for (Shape shape : sortedShapes) {
+            shape.printDrawingPlan();
+        }
+    }
+
+    public void printSortedPositions() {
+        List<Point> positions = new ArrayList<>();
+        for (Shape shape : shapes) {
+            positions.add(shape.getPosition());
+        }
+        Collections.sort(positions);
+
+        System.out.println("Позиции фигур по x, затем по y:");
+        for (Point point : positions) {
+            System.out.printf("(%d, %d)%n", point.x(), point.y());
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Drawing drawing = new Drawing();
+        drawing.add(new Rectangle(5, 4, new Point(4, 1), FillStyle.OUTLINE));
+        drawing.add(new Circle(2, new Point(1, 3), FillStyle.SOLID));
+        drawing.add(new Rectangle(3, 4, new Point(1, 1), FillStyle.HATCHED));
+
+        drawing.printDrawingPlan();
+        System.out.println();
+        drawing.printSortedPositions();
+    }
+}
